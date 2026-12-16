@@ -1,0 +1,48 @@
+
+name: Build Souki TN APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          unzip -q Souki_TN_Source_Prototype.zip -d source
+          cd source
+          PROJECT_DIR=$(dirname "$(find . -name pubspec.yaml -print -quit)")
+          if [ "$PROJECT_DIR" = "." ]; then
+            PROJECT_DIR="$GITHUB_WORKSPACE/source"
+          else
+            PROJECT_DIR="$GITHUB_WORKSPACE/source/$PROJECT_DIR"
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Android files
+        run: |
+          cd "$PROJECT_DIR"
+          flutter create --platforms=android .
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          flutter pub get
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/Souki-TN.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Souki-TN-APK
+          path: Souki-TN.apk
