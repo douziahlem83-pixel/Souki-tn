@@ -1,26 +1,49 @@
-Passer au contenu
-douziahlem83-pixel
-Souki-tn
-Navigation du dépôt
-Code
-Problèmes
-Tous les flux de travail
-Affichage des exécutions de tous les flux de travail
-Le flux de travail de filtrage s'exécute
-Recherche s'exécute
-Le flux de travail s'exécute
-0 workflow runs
+name: Build Souki TN APK
 
-Aucun flux de travail n'a encore été exécuté.
-Pied de page
-© 2026 GitHub, Inc.
-Navigation du pied de page
-Conditions d'utilisation
-Confidentialité
-Sécurité
-Statut
-Communauté
-Documentation
-Contact
-Gérer les cookies
-Ne partagez pas mes informations personnelles
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Souki_TN_Source_Prototype.zip'
+      - '.github/workflows/main.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          unzip -q Souki_TN_Source_Prototype.zip -d source
+          PROJECT_DIR=$(dirname "$(find source -name pubspec.yaml -print -quit)")
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "pubspec.yaml not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$GITHUB_WORKSPACE/$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Android files
+        run: |
+          cd "$PROJECT_DIR"
+          flutter create --platforms=android .
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          flutter pub get
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/Souki-TN.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Souki-TN-APK
+          path: Souki-TN.apk
